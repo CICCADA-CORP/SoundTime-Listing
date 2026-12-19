@@ -68,19 +68,34 @@ export function cleanDomain(domain) {
   return domain.replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
 
-/** Validate a DNS hostname (or a numeric IPv4 hostname), without a port or path. */
+/** Split a hostname/IPv4 domain on its last colon, preserving an optional port. */
+export function splitDomainPort(domain) {
+  const separator = domain.lastIndexOf(":");
+  if (separator === -1) return { host: domain, port: null };
+
+  return {
+    host: domain.slice(0, separator),
+    port: domain.slice(separator + 1),
+  };
+}
+
+/** Validate a DNS hostname (or numeric IPv4 hostname) with an optional port. */
 export function isValidDomain(domain) {
-  if (
-    typeof domain !== "string" ||
-    domain.length === 0 ||
-    domain.length > 253 ||
-    domain !== domain.trim()
-  ) {
+  if (typeof domain !== "string" || domain.length === 0 || domain !== domain.trim()) {
     return false;
   }
 
+  const { host, port } = splitDomainPort(domain);
+  if (host.length === 0 || host.length > 253) return false;
+
+  if (port !== null) {
+    if (!/^\d{1,5}$/.test(port)) return false;
+    const portNumber = Number(port);
+    if (String(portNumber) !== port || portNumber < 1 || portNumber > 65535) return false;
+  }
+
   return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(
-    domain,
+    host,
   );
 }
 

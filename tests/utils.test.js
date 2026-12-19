@@ -44,7 +44,7 @@ describe("safeCounter", () => {
 });
 
 describe("isValidDomain", () => {
-  it("accepts valid hostnames and IPv4 addresses", () => {
+  it("accepts valid hostnames and IPv4 addresses with optional ports", () => {
     const valid = [
       "soundtime.app",
       "node.soundtime.app",
@@ -53,6 +53,10 @@ describe("isValidDomain", () => {
       "127.0.0.1",
       "EXAMPLE.COM",
       "a-b.c-d.io",
+      "music.example.com:8880",
+      "51.159.182.207:8880",
+      "example.com:1",
+      "example.com:65535",
     ];
 
     for (const domain of valid) {
@@ -64,7 +68,9 @@ describe("isValidDomain", () => {
     const maxLength = ["a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(61)].join(".");
     expect(maxLength).toHaveLength(253);
     expect(isValidDomain(maxLength)).toBe(true);
+    expect(isValidDomain(`${maxLength}:65535`)).toBe(true);
     expect(isValidDomain(`${maxLength}e`)).toBe(false);
+    expect(isValidDomain(`${maxLength}e:8880`)).toBe(false);
   });
 
   it("rejects invalid hostnames", () => {
@@ -73,7 +79,16 @@ describe("isValidDomain", () => {
       " ",
       "node example.com",
       "node.example.com/path",
-      "node.example.com:8080",
+      ":8880",
+      "example.com:0",
+      "example.com:65536",
+      "example.com:abc",
+      "example.com:08",
+      "example.com:",
+      "example.com:8880/",
+      "a:1:2",
+      "2001:db8::1",
+      "[::1]:8880",
       "https://node.example.com",
       "http://node.example.com",
       "-leading.example.com",
@@ -110,6 +125,12 @@ describe("cleanDomain", () => {
   it("strips a trailing slash without a scheme and leaves bare domains untouched", () => {
     expect(cleanDomain("soundtime.app/")).toBe("soundtime.app");
     expect(cleanDomain("soundtime.app")).toBe("soundtime.app");
+  });
+
+  it("strips a trailing slash after a port before validation", () => {
+    const cleaned = cleanDomain("example.com:8880/");
+    expect(cleaned).toBe("example.com:8880");
+    expect(isValidDomain(cleaned)).toBe(true);
   });
 });
 

@@ -6,6 +6,7 @@ import {
   json,
   readBodyLimited,
   safeCounter,
+  splitDomainPort,
   truncate,
 } from "./utils.js";
 
@@ -32,9 +33,15 @@ function asPublicNode(node) {
   };
 }
 
+function normalizeDomain(domain) {
+  const { host, port } = splitDomainPort(cleanDomain(domain));
+  const normalizedHost = host.toLowerCase();
+  return port === null ? normalizedHost : `${normalizedHost}:${port}`;
+}
+
 function domainFromPath(pathname) {
   const match = pathname.match(/^\/api\/nodes\/([^/]+)\/?$/);
-  return match ? cleanDomain(decodeURIComponent(match[1])).toLowerCase() : null;
+  return match ? normalizeDomain(decodeURIComponent(match[1])) : null;
 }
 
 async function announce(request, env) {
@@ -62,7 +69,7 @@ async function announce(request, env) {
     return json({ error: "domain is required" }, 400);
   }
 
-  const domainName = cleanDomain(domain).toLowerCase();
+  const domainName = normalizeDomain(domain);
   if (!isValidDomain(domainName)) {
     return json({ error: "invalid domain" }, 400);
   }
@@ -194,7 +201,7 @@ function validateV2Domain(domain) {
     return { response: json({ error: "domain is required" }, 400) };
   }
 
-  const domainName = cleanDomain(domain).toLowerCase();
+  const domainName = normalizeDomain(domain);
   if (!isValidDomain(domainName)) {
     return { response: json({ error: "invalid domain" }, 400) };
   }

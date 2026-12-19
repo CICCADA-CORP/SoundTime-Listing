@@ -251,6 +251,20 @@ describe("runHealthChecks", () => {
     expect(row.track_count).toBe(55);
   });
 
+  it("checks 127.0.0.1 with a port over http only", async () => {
+    await insertNode({ domain: "127.0.0.1:8880" });
+
+    const { fetchMock, calls } = mockNodeFetch();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await runHealthChecks(env);
+
+    expect(calls).toEqual([
+      "http://127.0.0.1:8880/healthz",
+      "http://127.0.0.1:8880/api/nodeinfo",
+    ]);
+  });
+
   it("tries https first then falls back to http for regular domains", async () => {
     const node = await insertNode({
       domain: "fallback.example.com",

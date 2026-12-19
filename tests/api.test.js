@@ -161,7 +161,9 @@ describe("POST /api/announce", () => {
       "node.example.com/path",
       "node example.com",
       "https://node.example.com/path",
-      "node.example.com:8080",
+      "node.example.com:0",
+      "node.example.com:08",
+      "node.example.com:65536",
     ];
 
     for (const domain of invalidDomains) {
@@ -207,6 +209,22 @@ describe("POST /api/announce", () => {
     expect(row.track_count).toBe(12);
     expect(row.user_count).toBe(3);
     expect(row.is_online).toBe(1);
+  });
+
+  it("registers localhost with a port over HTTP only", async () => {
+    const { fetchMock, calls } = mockNodeFetch();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await postAnnounce({ domain: "LOCALHOST:8880/" });
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.domain).toBe("localhost:8880");
+
+    expect(calls).toEqual([
+      "http://localhost:8880/healthz",
+      "http://localhost:8880/api/nodeinfo",
+    ]);
+    expect(await getRow("localhost:8880")).toBeTruthy();
   });
 
   it("normalizes uppercase domains for storage, lookup and duplicate checks", async () => {
@@ -425,6 +443,18 @@ describe("GET /api/nodes/:domain", () => {
     expect(typeof body.p2p_enabled).toBe("boolean");
     expect(typeof body.is_online).toBe("boolean");
     expect(body).not.toHaveProperty("token");
+  });
+
+  it("routes raw and URL-encoded colons in a domain with a port", async () => {
+    await insertNode({ domain: "music.example.com:8880" });
+
+    const encoded = await api("/api/nodes/music.example.com%3A8880");
+    expect(encoded.status).toBe(200);
+    expect((await encoded.json()).domain).toBe("music.example.com:8880");
+
+    const raw = await api("/api/nodes/music.example.com:8880");
+    expect(raw.status).toBe(200);
+    expect((await raw.json()).domain).toBe("music.example.com:8880");
   });
 
   it("returns 404 for an unknown domain", async () => {

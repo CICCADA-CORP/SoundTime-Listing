@@ -199,11 +199,13 @@ JSON request body:
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `domain` | string | Yes | Node hostname. A leading `http://` or `https://` and one trailing `/` are stripped before validation. Must be a valid DNS hostname (or IPv4 address), at most 253 characters, with no port, path or whitespace. Case is preserved as sent. |
+| `domain` | string | Yes | Node hostname or IPv4 address, with an optional port. A leading `http://` or `https://` and one trailing `/` are stripped before validation. The host is at most 253 characters and is lowercased before storage; the port is preserved and must be a canonical integer from 1 to 65535 without leading zeros. Paths, whitespace and IPv6 are rejected. |
 | `name` | string | No | Display name, max 100 characters. Longer values are truncated. Falls back to the value from `/api/nodeinfo`, then the stored value (on update). |
 | `description` | string | No | Max 500 characters, truncated. Falls back to `/api/nodeinfo`, then the stored value (on update). |
 | `version` | string | No | SoundTime version, max 32 characters, truncated. Falls back to `/api/nodeinfo`, then the stored value (on update). |
 | `token` | string | No | Omit on first registration. Include the token returned at registration to update/heartbeat an existing node. Tokens are 64 lowercase hex characters (32 random bytes). |
+
+The domain may include an optional port (e.g. `music.example.com:8880` or `203.0.113.10:8880`). The listing probes `https://` then `http://` on that exact host:port; local `localhost` and `127.0.0.1` targets use HTTP only.
 
 #### First registration
 
@@ -269,7 +271,7 @@ curl -X POST https://list.soundtime.app/api/announce \
 | `201` | `{"status":"registered","id":"<uuid>","domain":"music.example.com","token":"<64-hex>","message":"Save this token! You need it for future heartbeats and to remove your node."}` | New node registered |
 | `200` | `{"status":"updated","id":"<uuid>","domain":"music.example.com"}` | Heartbeat accepted (token provided) |
 | `400` | `{"error":"domain is required"}` | `domain` is missing, empty or not a string — or the request body is not valid JSON |
-| `400` | `{"error":"invalid domain"}` | `domain` fails hostname validation (port, path, whitespace, leading/trailing hyphen, label > 63 chars, total > 253 chars, …) |
+| `400` | `{"error":"invalid domain"}` | `domain` fails validation (invalid port, path, whitespace, leading/trailing hyphen, label > 63 chars, host > 253 chars, …) |
 | `401` | `{"error":"invalid token"}` | A `token` was supplied but matches no stored node |
 | `403` | `{"error":"token does not match domain"}` | The token is valid but belongs to a different `domain` |
 | `409` | `{"error":"domain already registered","hint":"Include the token from your initial registration to update."}` | The domain exists and no `token` was sent |
@@ -322,12 +324,12 @@ curl -X POST https://list.soundtime.app/api/announce \
 
 | Field | Limit | Behaviour over limit |
 |---|---|---|
-| `domain` | 253 characters, valid hostname or IPv4 address | Rejected with `400 {"error":"invalid domain"}` |
+| `domain` | Host up to 253 characters, valid hostname or IPv4 address, optional port 1–65535 without leading zeros | Rejected with `400 {"error":"invalid domain"}` |
 | `name` | 100 characters | Silently truncated |
 | `description` | 500 characters | Silently truncated |
 | `version` | 32 characters | Silently truncated |
 
-`localhost` and `127.0.0.1` are accepted as domains and are probed over plain HTTP. A port is not allowed in `domain` (e.g. `localhost:8787` is rejected as `invalid domain`). No lowercasing is applied, and domain comparisons are exact, so use consistent casing between registration, heartbeat and deletion.
+`localhost` and `127.0.0.1`, including forms with an optional port such as `localhost:8787`, are accepted as domains and are probed over plain HTTP only. The host is lowercased before storage and comparison; the numeric port is preserved.
 
 ### `GET /api/nodes` — List nodes
 
@@ -514,7 +516,7 @@ The listing service probes your instance at its registered `domain`:
 | `GET /healthz` | `200` with JSON `{"status":"ok"}` | Required for v1 first registration (`422` if this fails) and cron checks; not requested by the v2 verify handler. |
 | `GET /api/nodeinfo` | JSON object with `name`, `description`, `version`, `track_count`, `user_count`, `open_registration`, `p2p_enabled`, `p2p_node_id` | Best effort: used to refresh metadata and stats. If unavailable, registration still succeeds with defaults and heartbeats keep existing values. |
 
-The prober tries `https://` first and falls back to `http://` (plain HTTP is tried first only for `localhost` and `127.0.0.1` domains). Make sure the instance is publicly reachable at the registered hostname and serves these endpoints.
+The prober tries `https://` first and falls back to `http://` on the exact registered host:port (plain HTTP is used only for `localhost` and `127.0.0.1` domains, including optional ports). Make sure the instance is publicly reachable at the registered hostname and serves these endpoints.
 
 ---
 

@@ -7,6 +7,7 @@ const HEALTH_CHECK_CONCURRENCY = 8;
 const REMOVAL_THRESHOLD_HOURS = 48;
 
 function protocolsFor(domain) {
+  // Optional ports stay in the URL; local host:port targets remain HTTP-only.
   return domain.startsWith("localhost") || domain.includes("127.0.0.1")
     ? ["http"]
     : ["https", "http"];
