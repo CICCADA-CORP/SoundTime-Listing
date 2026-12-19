@@ -6,3 +6,4 @@ data/
 .wrangler/
 .dev.vars
 .vitest/
+patches/

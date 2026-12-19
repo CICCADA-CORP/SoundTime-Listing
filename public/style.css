@@ -11,7 +11,7 @@ a{color:var(--accent-light);text-decoration:none}
 svg{display:block}
 code,pre{font-family:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace}
 ::selection{background:rgba(139,92,246,.35);color:var(--text)}
-:where(a,button,input,select,[tabindex]):focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+:where(a,button,input,select,summary,[tabindex]):focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .container{width:min(1180px,calc(100% - 48px));margin-inline:auto}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .skip-link{position:fixed;top:12px;left:12px;z-index:1000;padding:10px 16px;border-radius:10px;background:var(--accent-strong);color:#fff;transform:translateY(-150%)}
@@ -172,6 +172,17 @@ to{transform:scaleY(1);opacity:1}
 .add-instance{padding-block:8px 96px;scroll-margin-top:100px}
 .add-card{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center;gap:44px;padding:clamp(28px,5vw,48px);border:1px solid var(--border);border-radius:28px;background:radial-gradient(circle at 0 0,var(--accent-soft),transparent 42%),var(--surface);box-shadow:var(--shadow)}
 .add-description{margin-top:16px;color:var(--muted);font-size:14px;line-height:1.75}
+.add-copy > .node-name{margin-top:24px}
+.manual-details{align-self:start;min-width:0;border:1px solid var(--border);border-radius:18px;background:var(--surface-soft);box-shadow:var(--shadow)}
+.manual-details summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;color:var(--text-soft);font-size:13px;font-weight:650;cursor:pointer;list-style:none}
+.manual-details summary::-webkit-details-marker{display:none}
+.manual-details summary::marker{content:""}
+.manual-details summary:hover{color:var(--accent-light)}
+.manual-details summary svg{flex:0 0 18px;width:18px;height:18px;color:var(--muted);transition:transform .2s}
+.manual-details[open] > summary svg{transform:rotate(180deg)}
+.manual-content{padding:0 18px 18px}
+.manual-content .add-description{margin-top:0}
+.manual-content .code-card{margin-top:22px;box-shadow:none}
 .endpoint-block{margin-top:25px}
 .endpoint-label{display:block;margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .endpoint-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
