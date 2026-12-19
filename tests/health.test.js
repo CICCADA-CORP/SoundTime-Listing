@@ -251,7 +251,7 @@ describe("runHealthChecks", () => {
     expect(row.track_count).toBe(55);
   });
 
-  it("checks 127.0.0.1 with a port over http only", async () => {
+  it("checks 127.0.0.1 with a port over HTTP only through sslip.io", async () => {
     await insertNode({ domain: "127.0.0.1:8880" });
 
     const { fetchMock, calls } = mockNodeFetch();
@@ -260,8 +260,24 @@ describe("runHealthChecks", () => {
     await runHealthChecks(env);
 
     expect(calls).toEqual([
-      "http://127.0.0.1:8880/healthz",
-      "http://127.0.0.1:8880/api/nodeinfo",
+      "http://127-0-0-1.sslip.io:8880/healthz",
+      "http://127-0-0-1.sslip.io:8880/api/nodeinfo",
+    ]);
+  });
+
+  it("tries HTTPS then HTTP on the sslip.io host for an IPv4 literal", async () => {
+    await insertNode({ domain: "51.158.125.227" });
+
+    const { fetchMock, calls } = mockNodeFetch({ rejectHttps: true });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await runHealthChecks(env);
+
+    expect(calls).toEqual([
+      "https://51-158-125-227.sslip.io/healthz",
+      "http://51-158-125-227.sslip.io/healthz",
+      "https://51-158-125-227.sslip.io/api/nodeinfo",
+      "http://51-158-125-227.sslip.io/api/nodeinfo",
     ]);
   });
 

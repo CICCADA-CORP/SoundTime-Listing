@@ -205,7 +205,9 @@ JSON request body:
 | `version` | string | No | SoundTime version, max 32 characters, truncated. Falls back to `/api/nodeinfo`, then the stored value (on update). |
 | `token` | string | No | Omit on first registration. Include the token returned at registration to update/heartbeat an existing node. Tokens are 64 lowercase hex characters (32 random bytes). |
 
-The domain may include an optional port (e.g. `music.example.com:8880` or `203.0.113.10:8880`). The listing probes `https://` then `http://` on that exact host:port; local `localhost` and `127.0.0.1` targets use HTTP only.
+The domain may include an optional port (e.g. `music.example.com:8880` or `203.0.113.10:8880`). The listing probes `https://` then `http://` on that host:port; local `localhost` and `127.0.0.1` targets use HTTP only.
+
+IPv4 literal domains (e.g. `203.0.113.10` or `203.0.113.10:8880`) are supported: health checks and metadata fetches resolve through an sslip.io DNS mapping (Cloudflare Workers cannot fetch raw IP URLs). Hostnames are recommended for HTTPS.
 
 #### First registration
 

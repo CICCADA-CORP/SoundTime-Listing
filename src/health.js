@@ -1,4 +1,4 @@
-import { readBodyLimited, safeCounter, truncate } from "./utils.js";
+import { fetchHost, readBodyLimited, safeCounter, truncate } from "./utils.js";
 
 const REQUEST_TIMEOUT_MS = 8000;
 const MAX_NODE_RESPONSE_BYTES = 64 * 1024;
@@ -14,9 +14,13 @@ function protocolsFor(domain) {
 }
 
 async function fetchEndpoint(domain, path, accept = () => true) {
+  // Workers cannot fetch literal-IP URLs (Cloudflare error 1003), so only the
+  // outbound host is mapped to sslip.io. Protocol selection uses the original domain.
+  const outboundHost = fetchHost(domain);
+
   for (const proto of protocolsFor(domain)) {
     try {
-      const response = await fetch(`${proto}://${domain}${path}`, {
+      const response = await fetch(`${proto}://${outboundHost}${path}`, {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         headers: { "User-Agent": USER_AGENT },
       });

@@ -211,6 +211,27 @@ describe("POST /api/announce", () => {
     expect(row.is_online).toBe(1);
   });
 
+  it("registers an IPv4 literal through sslip.io while storing the original domain", async () => {
+    const { fetchMock, calls } = mockNodeFetch();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await postAnnounce({ domain: "51.158.125.227" });
+    expect(response.status).toBe(201);
+    const body = await response.json();
+
+    expect(body.status).toBe("registered");
+    expect(body.domain).toBe("51.158.125.227");
+    expect(calls).toEqual([
+      "https://51-158-125-227.sslip.io/healthz",
+      "https://51-158-125-227.sslip.io/api/nodeinfo",
+    ]);
+
+    const row = await getRow("51.158.125.227");
+    expect(row).toBeTruthy();
+    expect(row.domain).toBe("51.158.125.227");
+    expect(await getRow("51-158-125-227.sslip.io")).toBe(null);
+  });
+
   it("registers localhost with a port over HTTP only", async () => {
     const { fetchMock, calls } = mockNodeFetch();
     vi.stubGlobal("fetch", fetchMock);

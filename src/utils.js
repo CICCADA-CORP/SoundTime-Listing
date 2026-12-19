@@ -1,5 +1,8 @@
 export const MAX_NODE_COUNTER = 1_000_000_000;
 
+const IPV4_HOST_PATTERN =
+  /^(?:(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)$/;
+
 export const API_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Cache-Control": "no-store",
@@ -79,6 +82,15 @@ export function splitDomainPort(domain) {
   };
 }
 
+/** Map an IPv4 literal to sslip.io for outbound fetches, preserving its port. */
+export function fetchHost(domain) {
+  const { host, port } = splitDomainPort(domain);
+  if (!IPV4_HOST_PATTERN.test(host)) return domain;
+
+  const mappedHost = `${host.split(".").join("-")}.sslip.io`;
+  return port === null ? mappedHost : `${mappedHost}:${port}`;
+}
+
 /** Validate a DNS hostname (or numeric IPv4 hostname) with an optional port. */
 export function isValidDomain(domain) {
   if (typeof domain !== "string" || domain.length === 0 || domain !== domain.trim()) {
@@ -93,6 +105,9 @@ export function isValidDomain(domain) {
     const portNumber = Number(port);
     if (String(portNumber) !== port || portNumber < 1 || portNumber > 65535) return false;
   }
+
+  // A four-octet numeric host is an IPv4 literal, so every octet must be valid.
+  if (/^\d+(?:\.\d+){3}$/.test(host) && !IPV4_HOST_PATTERN.test(host)) return false;
 
   return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(
     host,

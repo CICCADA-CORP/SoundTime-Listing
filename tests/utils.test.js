@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanDomain,
+  fetchHost,
   generateToken,
   isValidDomain,
   MAX_NODE_COUNTER,
@@ -89,6 +90,7 @@ describe("isValidDomain", () => {
       "a:1:2",
       "2001:db8::1",
       "[::1]:8880",
+      "256.1.1.1",
       "https://node.example.com",
       "http://node.example.com",
       "-leading.example.com",
@@ -111,6 +113,26 @@ describe("isValidDomain", () => {
     for (const value of [null, undefined, 42, {}, []]) {
       expect(isValidDomain(value)).toBe(false);
     }
+  });
+});
+
+describe("fetchHost", () => {
+  it("maps IPv4 literals to sslip.io and preserves an optional port", () => {
+    expect(fetchHost("51.158.125.227")).toBe("51-158-125-227.sslip.io");
+    expect(fetchHost("51.158.125.227:8880")).toBe("51-158-125-227.sslip.io:8880");
+  });
+
+  it("maps IPv4 boundary addresses", () => {
+    expect(fetchHost("0.0.0.0")).toBe("0-0-0-0.sslip.io");
+    expect(fetchHost("255.255.255.255")).toBe("255-255-255-255.sslip.io");
+  });
+
+  it("leaves invalid IPv4 literals, hostnames and localhost unchanged", () => {
+    expect(fetchHost("256.1.1.1")).toBe("256.1.1.1");
+    expect(fetchHost("node.example.com")).toBe("node.example.com");
+    expect(fetchHost("node.example.com:8880")).toBe("node.example.com:8880");
+    expect(fetchHost("localhost")).toBe("localhost");
+    expect(fetchHost("localhost:8880")).toBe("localhost:8880");
   });
 });
 

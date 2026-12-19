@@ -1,6 +1,7 @@
 import { checkNodeHealth, fetchNodeInfo } from "./health.js";
 import {
   cleanDomain,
+  fetchHost,
   generateToken,
   isValidDomain,
   json,
@@ -294,7 +295,9 @@ async function verifyChallenge(request, env) {
 
   let publishedNonce;
   try {
-    const response = await fetch(`https://${domainName}${CHALLENGE_PATH}`, {
+    // The sslip.io mapping avoids Workers error 1003 for IP literals. HTTPS
+    // certificate validation keeps v2 intended for TLS hostnames; v1 supports IPs.
+    const response = await fetch(`https://${fetchHost(domainName)}${CHALLENGE_PATH}`, {
       signal: AbortSignal.timeout(CHALLENGE_TIMEOUT_MS),
       headers: { "User-Agent": CHALLENGE_USER_AGENT },
     });
