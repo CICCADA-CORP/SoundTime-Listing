@@ -1,0 +1,96 @@
+export const MAX_NODE_COUNTER = 1_000_000_000;
+
+export const API_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+};
+
+export function safeCounter(value, fallback = 0) {
+  if (typeof value === "string" && !/^(0|[1-9]\d*)$/.test(value)) return fallback;
+  if (typeof value !== "number" && typeof value !== "string") return fallback;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number >= 0 && number <= MAX_NODE_COUNTER
+    ? number
+    : fallback;
+}
+
+/** Return a JSON API response with the common API headers. */
+export function json(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...API_HEADERS,
+      "Content-Type": "application/json; charset=utf-8",
+      ...extraHeaders,
+    },
+  });
+}
+
+/**
+ * Read a request or response body as text, returning null if it exceeds maxBytes.
+ * The stream is always measured rather than trusting the Content-Length header.
+ */
+export async function readBodyLimited(request, maxBytes) {
+  if (!request.body) return "";
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let totalBytes = 0;
+  let text = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        try {
+          await reader.cancel();
+        } catch {
+          // The oversized result is still rejected if stream cancellation fails.
+        }
+        return null;
+      }
+
+      text += decoder.decode(value, { stream: true });
+    }
+
+    return text + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+/** Keep the same domain cleanup as the original Express service. */
+export function cleanDomain(domain) {
+  return domain.replace(/^https?:\/\//, "").replace(/\/$/, "");
+}
+
+/** Validate a DNS hostname (or a numeric IPv4 hostname), without a port or path. */
+export function isValidDomain(domain) {
+  if (
+    typeof domain !== "string" ||
+    domain.length === 0 ||
+    domain.length > 253 ||
+    domain !== domain.trim()
+  ) {
+    return false;
+  }
+
+  return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(
+    domain,
+  );
+}
+
+/** Truncate text at the API boundary instead of rejecting oversized values. */
+export function truncate(value, maxLength) {
+  return typeof value === "string" ? value.slice(0, maxLength) : value;
+}
+
+/** Generate a 32-byte random token encoded as 64 lowercase hex characters. */
+export function generateToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}

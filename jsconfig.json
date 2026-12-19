@@ -6,6 +6,6 @@
     "moduleResolution": "node",
     "target": "ES2022"
   },
-  "include": ["*.js"],
+  "include": ["src/**/*.js"],
   "exclude": ["node_modules", "public"]
 }

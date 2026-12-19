@@ -1,19 +1,21 @@
 {
   "name": "soundtime-listing",
-  "version": "1.0.0",
-  "description": "Public SoundTime node directory — discover and monitor SoundTime instances",
+  "version": "2.0.0",
+  "description": "Public SoundTime node directory — Cloudflare Workers + D1",
   "type": "module",
-  "main": "server.js",
+  "main": "src/index.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create soundtime-listing",
+    "db:migrate": "wrangler d1 migrations apply soundtime-listing",
+    "test": "vitest run",
+    "tail": "wrangler tail"
   },
-  "dependencies": {
-    "better-sqlite3": "^11.0.0",
-    "express": "^4.21.0",
-    "cors": "^2.8.5"
+  "devDependencies": {
+    "wrangler": "^4.176.0",
+    "vitest": "^4.1.12",
+    "@cloudflare/vitest-pool-workers": "^0.23.0"
   },
-  "engines": {
-    "node": ">=20"
-  }
+  "engines": { "node": ">=20" }
 }
